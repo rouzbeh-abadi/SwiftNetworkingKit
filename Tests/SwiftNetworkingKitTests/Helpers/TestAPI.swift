@@ -41,28 +41,25 @@ enum TestAPI: Request {
 
     var method: HTTPMethod {
         switch self {
-        case .getUser, .searchUsers: return .get
-        case .createUser: return .post
-        case .updateUser: return .put
-        case .deleteUser: return .delete
+        case .getUser, .searchUsers:
+            return .get
+        case .createUser:
+            return .post
+        case .updateUser:
+            return .put
+        case .deleteUser:
+            return .delete
         }
     }
 
-    var body: Data? {
+    var parameters: [String: Any]? {
         switch self {
         case .createUser(let name):
-            return try? JSONEncoder().encode(["name": name])
+            return ["name": name]
         case .updateUser(_, let name):
-            return try? JSONEncoder().encode(["name": name])
+            return ["name": name]
         default:
             return nil
-        }
-    }
-
-    var contentType: ContentType? {
-        switch self {
-        case .createUser, .updateUser: return .json
-        default: return nil
         }
     }
 

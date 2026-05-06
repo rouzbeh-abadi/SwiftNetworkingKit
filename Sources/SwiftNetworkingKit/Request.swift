@@ -13,7 +13,7 @@ public protocol Request: Sendable {
     var method: HTTPMethod { get }
     var headers: [String: String] { get }
     var queryItems: [URLQueryItem] { get }
-    var body: Data? { get }
+    var parameters: [String: Any]? { get }
     var contentType: ContentType? { get }
     var timeoutInterval: TimeInterval { get }
 }
@@ -23,7 +23,7 @@ public protocol Request: Sendable {
 public extension Request {
     var headers: [String: String] { [:] }
     var queryItems: [URLQueryItem] { [] }
-    var body: Data? { nil }
+    var parameters: [String: Any]? { nil }
     var contentType: ContentType? { nil }
     var timeoutInterval: TimeInterval { 30 }
 }
@@ -49,11 +49,20 @@ public extension Request {
 
         var request = URLRequest(url: url)
         request.httpMethod = method.rawValue
-        request.httpBody = body
         request.timeoutInterval = timeoutInterval
+
+        if let parameters {
+            do {
+                request.httpBody = try JSONSerialization.data(withJSONObject: parameters)
+            } catch {
+                throw NetworkError.encodingFailed(error.localizedDescription)
+            }
+        }
 
         if let contentType {
             request.setValue(contentType.rawValue, forHTTPHeaderField: "Content-Type")
+        } else if parameters != nil {
+            request.setValue(ContentType.json.rawValue, forHTTPHeaderField: "Content-Type")
         }
 
         for (key, value) in headers {

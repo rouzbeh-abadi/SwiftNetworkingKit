@@ -21,7 +21,7 @@ struct RequestTests {
         #expect(request.httpBody == nil)
     }
 
-    @Test("POST request includes JSON body and content type")
+    @Test("POST request auto-encodes parameters as JSON")
     func postRequest() throws {
         let request = try TestAPI.createUser(name: "Alice").asURLRequest()
 
@@ -29,8 +29,20 @@ struct RequestTests {
         #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
         #expect(request.httpBody != nil)
 
-        let body = try JSONDecoder().decode([String: String].self, from: request.httpBody ?? Data())
-        #expect(body["name"] == "Alice")
+        let body = try JSONSerialization.jsonObject(with: request.httpBody ?? Data()) as? [String: String]
+        #expect(body?["name"] == "Alice")
+    }
+
+    @Test("Content-Type auto-set when parameters provided")
+    func autoContentType() throws {
+        let request = try TestAPI.createUser(name: "Test").asURLRequest()
+        #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
+    }
+
+    @Test("No Content-Type when no parameters")
+    func noContentTypeForGet() throws {
+        let request = try TestAPI.getUser(id: 1).asURLRequest()
+        #expect(request.value(forHTTPHeaderField: "Content-Type") == nil)
     }
 
     @Test("PUT request uses correct path and method")

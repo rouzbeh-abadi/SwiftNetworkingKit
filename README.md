@@ -38,7 +38,7 @@ enum URLs {
 
 ### 2. Define Your API as an Enum
 
-Each case is an endpoint. The `Request` protocol asks for what it needs, and sensible defaults handle the rest:
+Each case is an endpoint. Just return a dictionary for `parameters` — encoding is handled automatically:
 
 ```swift
 enum UserAPI: Request {
@@ -56,39 +56,42 @@ enum UserAPI: Request {
 
     var path: String {
         switch self {
-        case .list:               return "/users"
-        case .get(let id):        return "/users/\(id)"
-        case .create:             return "/users"
-        case .update(let id, _):  return "/users/\(id)"
-        case .delete(let id):     return "/users/\(id)"
-        case .search:             return "/users/search"
+        case .list:
+            return "/users"
+        case .get(let id):
+            return "/users/\(id)"
+        case .create:
+            return "/users"
+        case .update(let id, _):
+            return "/users/\(id)"
+        case .delete(let id):
+            return "/users/\(id)"
+        case .search:
+            return "/users/search"
         }
     }
 
     var method: HTTPMethod {
         switch self {
-        case .list, .get, .search:  return .get
-        case .create:               return .post
-        case .update:               return .put
-        case .delete:               return .delete
+        case .list, .get, .search:
+            return .get
+        case .create:
+            return .post
+        case .update:
+            return .put
+        case .delete:
+            return .delete
         }
     }
 
-    var body: Data? {
+    var parameters: [String: Any]? {
         switch self {
         case .create(let name, let email):
-            return try? JSONEncoder().encode(["name": name, "email": email])
+            return ["name": name, "email": email]
         case .update(_, let name):
-            return try? JSONEncoder().encode(["name": name])
+            return ["name": name]
         default:
             return nil
-        }
-    }
-
-    var contentType: ContentType? {
-        switch self {
-        case .create, .update: return .json
-        default: return nil
         }
     }
 
@@ -112,7 +115,10 @@ enum UserAPI: Request {
 let client = NetworkClient()
 
 // Decode JSON into a model
-let response = try await client.send(UserAPI.get(id: 42), expecting: User.self)
+let response = try await client.send(
+    UserAPI.get(id: 42),
+    expecting: User.self
+)
 print(response.data.name)
 
 // Raw data
@@ -143,18 +149,22 @@ let client = NetworkClient(
 
 ## Content Types
 
-Use the `ContentType` enum instead of raw strings:
+Content-Type is set to `application/json` automatically when `parameters` is provided. Override it if needed:
 
 ```swift
 var contentType: ContentType? {
     switch self {
-    case .create: return .json              // application/json
-    case .upload: return .multipartFormData  // multipart/form-data
-    case .submit: return .formURLEncoded     // application/x-www-form-urlencoded
-    default: return nil
+    case .upload:
+        return .multipartFormData
+    case .submit:
+        return .formURLEncoded
+    default:
+        return nil
     }
 }
 ```
+
+Available types: `.json`, `.formURLEncoded`, `.multipartFormData`, `.xml`, `.plainText`
 
 ## Error Handling
 
@@ -162,7 +172,10 @@ All errors are typed via `NetworkError`:
 
 ```swift
 do {
-    let user = try await client.send(UserAPI.get(id: 1), expecting: User.self)
+    let user = try await client.send(
+        UserAPI.get(id: 1),
+        expecting: User.self
+    )
 } catch NetworkError.unauthorized {
     // Token expired
 } catch NetworkError.notFound {
@@ -210,6 +223,7 @@ let client = NetworkClient(
 | `NetworkError.swift` | Typed error cases for every failure mode |
 | `Interceptor.swift` | `RequestInterceptor` and `ResponseInterceptor` protocols |
 | `AuthInterceptor.swift` | Built-in bearer token interceptor |
+| `HTTPSession.swift` | Protocol abstracting URLSession for testability |
 
 ## License
 
